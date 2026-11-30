@@ -67,9 +67,42 @@ async function fastifyHelmet (fastify, options) {
 
   const routeStateMap = new WeakMap()
 
+  function getRouteState (routeHelmet) {
+    let state = routeStateMap.get(routeHelmet)
+    if (state !== undefined) {
+      return state
+    }
+
+    const { enableCSPNonces: enableRouteCSPNonces, skipRoute, ...helmetRouteConfiguration } = routeHelmet
+    const mergedHelmetConfiguration = Object.assign(Object.create(null), globalConfiguration, helmetRouteConfiguration)
+
+    if (skipRoute === true) {
+      state = {
+        skip: true,
+        enableNonce: false,
+        configuration: mergedHelmetConfiguration,
+        middleware: null,
+        replyMiddleware: null
+      }
+    } else {
+      const enableNonce = (enableRouteCSPNonces ?? enableCSPNonces) === true
+      const middleware = compileHelmetMiddleware(mergedHelmetConfiguration, enableNonce)
+      state = {
+        skip: false,
+        enableNonce,
+        configuration: mergedHelmetConfiguration,
+        middleware,
+        replyMiddleware: enableNonce ? null : middleware
+      }
+    }
+
+    routeStateMap.set(routeHelmet, state)
+    return state
+  }
+
   function replyHelmet (opts) {
     const { helmet: routeHelmet } = this.request.routeOptions.config
-    const state = routeHelmet !== undefined ? routeStateMap.get(routeHelmet) : globalState
+    const state = routeHelmet !== undefined ? getRouteState(routeHelmet) : globalState
 
     if (opts) {
       const helmetConfiguration = Object.assign(Object.create(null), state.configuration, opts)
@@ -103,35 +136,13 @@ async function fastifyHelmet (fastify, options) {
 
     const routeHelmet = routeOptions.config?.helmet
     if (routeHelmet !== undefined) {
-      const { enableCSPNonces: enableRouteCSPNonces, skipRoute, ...helmetRouteConfiguration } = routeHelmet
-      // If route helmet options are set they overwrite the global helmet configuration
-      const mergedHelmetConfiguration = Object.assign(Object.create(null), globalConfiguration, helmetRouteConfiguration)
-
-      if (skipRoute === true) {
-        routeStateMap.set(routeHelmet, {
-          skip: true,
-          enableNonce: false,
-          configuration: mergedHelmetConfiguration,
-          middleware: null,
-          replyMiddleware: null
-        })
-      } else {
-        const enableNonce = (enableRouteCSPNonces ?? enableCSPNonces) === true
-        const middleware = compileHelmetMiddleware(mergedHelmetConfiguration, enableNonce)
-        routeStateMap.set(routeHelmet, {
-          skip: false,
-          enableNonce,
-          configuration: mergedHelmetConfiguration,
-          middleware,
-          replyMiddleware: enableNonce ? null : middleware
-        })
-      }
+      getRouteState(routeHelmet)
     }
   })
 
   fastify.addHook('onRequest', function onRequestHelmet (request, reply, next) {
     const { helmet: routeHelmet } = request.routeOptions.config
-    const state = routeHelmet !== undefined ? routeStateMap.get(routeHelmet) : globalState
+    const state = routeHelmet !== undefined ? getRouteState(routeHelmet) : globalState
 
     if (state.enableNonce) {
       const nonce = {

@@ -657,3 +657,15 @@ test('It should disable CSP header when contentSecurityPolicy is false and enabl
   t.assert.strictEqual(res2.headers['content-security-policy'], undefined)
   t.assert.strictEqual(res2.headers['x-frame-options'], 'SAMEORIGIN')
 })
+
+test('It should handle route with config.helmet registered before plugin is loaded', async (t) => {
+  t.plan(2)
+
+  const fastify = Fastify()
+  fastify.register(helmet)
+  fastify.get('/', { config: { helmet: { frameguard: false } } }, async () => 'ok')
+
+  const res = await fastify.inject('/')
+  t.assert.strictEqual(res.statusCode, 200)
+  t.assert.strictEqual(res.headers['x-frame-options'], undefined)
+})
