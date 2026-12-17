@@ -144,7 +144,7 @@ function done (error) {
 }
 
 module.exports = fp(fastifyHelmet, {
-  fastify: '5.x',
+  fastify: '6.x',
   name: '@fastify/helmet'
 })
 module.exports.default = fastifyHelmet
