@@ -616,6 +616,25 @@ test('It should not throw when trying to add the `helmet` and `cspNonce` reply d
   t.assert.deepStrictEqual(actualResponseHeaders, expected)
 })
 
+test('It should not generate CSP nonces when `enableCSPNonces` is not `true`', async (t) => {
+  t.plan(3)
+
+  const fastify = Fastify()
+  await fastify.register(helmet, { enableCSPNonces: 'yes' })
+
+  fastify.get('/', async (_request, reply) => {
+    reply.send({ cspNonce: reply.cspNonce })
+  })
+
+  const response = await fastify.inject({
+    method: 'GET',
+    path: '/'
+  })
+  t.assert.equal(response.statusCode, 200)
+  t.assert.strictEqual(response.json().cspNonce, null)
+  t.assert.ok(!response.headers['content-security-policy'].includes('nonce-'))
+})
+
 test('It should be able to pass custom options to the `helmet` reply decorator', async (t) => {
   t.plan(4)
 
