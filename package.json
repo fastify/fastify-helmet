@@ -1,6 +1,6 @@
 {
   "name": "@fastify/helmet",
-  "version": "13.2.1",
+  "version": "14.0.0-rc.0",
   "description": "Important security headers for Fastify",
   "main": "index.js",
   "type": "commonjs",
