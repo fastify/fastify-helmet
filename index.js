@@ -23,7 +23,7 @@ async function fastifyHelmet (fastify, options) {
 
   fastify.addHook('onRoute', (routeOptions) => {
     if (routeOptions.helmet !== undefined) {
-      if (typeof routeOptions.helmet === 'object') {
+      if (typeof routeOptions.helmet === 'object' && routeOptions.helmet !== null && !Array.isArray(routeOptions.helmet)) {
         routeOptions.config = Object.assign(routeOptions.config || Object.create(null), { helmet: routeOptions.helmet })
       } else if (routeOptions.helmet === false) {
         routeOptions.config = Object.assign(routeOptions.config || Object.create(null), { helmet: { skipRoute: true } })
@@ -80,7 +80,7 @@ async function fastifyHelmet (fastify, options) {
 }
 
 async function replyDecorators (request, reply, configuration, enableCSP) {
-  if (enableCSP) {
+  if (enableCSP === true) {
     reply.cspNonce = {
       script: randomBytes(16).toString('hex'),
       style: randomBytes(16).toString('hex')

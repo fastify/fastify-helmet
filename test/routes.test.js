@@ -475,6 +475,44 @@ test('It should throw an error when route specific helmet options are of an inva
   }
 })
 
+test('It should throw an error when route specific helmet options are null', async (t) => {
+  t.plan(2)
+
+  const fastify = Fastify()
+  await fastify.register(helmet)
+
+  try {
+    fastify.get('/', { helmet: null }, () => {
+      return { message: 'ok' }
+    })
+  } catch (error) {
+    t.assert.ok(error)
+    t.assert.equal(
+      error.message,
+      'Unknown value for route helmet configuration'
+    )
+  }
+})
+
+test('It should throw an error when route specific helmet options are an array', async (t) => {
+  t.plan(2)
+
+  const fastify = Fastify()
+  await fastify.register(helmet)
+
+  try {
+    fastify.get('/', { helmet: [] }, () => {
+      return { message: 'ok' }
+    })
+  } catch (error) {
+    t.assert.ok(error)
+    t.assert.equal(
+      error.message,
+      'Unknown value for route helmet configuration'
+    )
+  }
+})
+
 test('It should forward `helmet` reply decorator and route specific errors to `fastify-helmet`', async (t) => {
   t.plan(6)
 
